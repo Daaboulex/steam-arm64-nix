@@ -81,7 +81,7 @@ restart_loop() {
 }
 
 forget_stale_pid() {
-  if "@flock@" -n "${XDG_RUNTIME_DIR:?}/muvm.lock" true 2>/dev/null; then
+  if "@flock@" -n "${XDG_RUNTIME_DIR:?}/muvm.lock" true; then
     rm -f -- "$HOME/.steam/steam.pid"
   fi
 }

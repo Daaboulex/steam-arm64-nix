@@ -31,7 +31,7 @@ if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
 fi
 
 if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
-  if address=$(dbus-daemon --config-file=@dbusConf@ --fork --print-address 2>/dev/null); then
+  if address=$(dbus-daemon --config-file=@dbusConf@ --fork --print-address); then
     export DBUS_SESSION_BUS_ADDRESS="$address"
   else
     echo "steam-arm64: no session bus; the launcher service will stay off" >&2

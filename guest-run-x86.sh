@@ -25,7 +25,7 @@ if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
   fi
 fi
 if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
-  if address=$(dbus-daemon --config-file=@dbusConf@ --fork --print-address 2>/dev/null); then
+  if address=$(dbus-daemon --config-file=@dbusConf@ --fork --print-address); then
     export DBUS_SESSION_BUS_ADDRESS="$address"
   else
     echo "steam-x86: no session bus; the tray and launcher service stay off" >&2
