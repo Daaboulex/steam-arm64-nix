@@ -2,19 +2,34 @@
   lib,
   buildFHSEnv,
   replaceVars,
-  glibcLocales,
+  glibc,
   steam-runtime-arm64,
   steam-runtime-arm64-libs,
   runCommand,
 }:
 let
-  locales = glibcLocales.override {
-    allLocales = false;
-    locales = [
-      "en_US.UTF-8/UTF-8"
-      "de_DE.UTF-8/UTF-8"
-    ];
-  };
+  guestLocales = [
+    "en_US.UTF-8"
+    "de_DE.UTF-8"
+  ];
+
+  # Directory-format locales. Stock glibc in the FEX rootfs can't read nixpkgs' LOCALE_ARCHIVE.
+  guestLocale =
+    runCommand "steam-arm64-guest-locale"
+      {
+        nativeBuildInputs = [ glibc.bin ];
+      }
+      ''
+        mkdir -p $out
+        export I18NPATH=${glibc}/share/i18n
+        # fail early and clearly if the sources aren't there
+        ls ${glibc}/share/i18n/locales/en_US ${glibc}/share/i18n/charmaps/UTF-8.gz > /dev/null
+        ${lib.concatMapStrings (l: ''
+          localedef --little-endian --no-archive -c \
+            -i ${lib.head (lib.splitString "." l)} -f UTF-8 $out/${l}
+        '') guestLocales}
+      '';
+
   guestRun = runCommand "steam-arm64-guest-run" { } ''
     install -Dm755 ${replaceVars ./guest-run.sh { dbusConf = "${./session-bus.conf}"; }} "$out"
   '';
@@ -171,8 +186,18 @@ buildFHSEnv {
         '';
       })
     ];
+
   profile = ''
+    # host-arch values must not leak into the FEX/x86 guest
     unset GIO_EXTRA_MODULES
+    unset GDK_PIXBUF_MODULE_FILE
+    unset LOCALE_ARCHIVE
+    unset LC_ALL
+    unset FONTCONFIG_FILE
+    unset GTK_THEME
+
+    export LOCPATH=${guestLocale}
+
     export SDL_JOYSTICK_DISABLE_UDEV=1
     export PATH="${steam-runtime-arm64}/bin:$PATH"
     export FUSERMOUNT_PROG=/usr/bin/fusermount3
@@ -180,7 +205,6 @@ buildFHSEnv {
     export __EGL_VENDOR_LIBRARY_DIRS=/run/opengl-driver/share/glvnd/egl_vendor.d
     export LIBVA_DRIVERS_PATH=/run/opengl-driver/lib/dri
     export VDPAU_DRIVER_PATH=/run/opengl-driver/lib/vdpau
-    export LOCALE_ARCHIVE=${locales}/lib/locale/locale-archive
 
     if [ -z ''${TZ+x} ]; then
       if new_TZ=$(readlink -f /etc/localtime | grep -P -o '(?<=/zoneinfo/).*$'); then
