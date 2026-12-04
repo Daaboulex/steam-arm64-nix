@@ -480,16 +480,14 @@
 
           checks.guest-profile = pkgs.runCommand "steam-arm64-guest-profile" { } (
             sourceProfile
-            + ''
-              cache=$(sourced ${self'.packages.steam-arm64-fhs.fhsenv} GDK_PIXBUF_MODULE_FILE)
+            + lib.concatMapStrings (fhs: ''
+              cache=$(sourced ${fhs.fhsenv} GDK_PIXBUF_MODULE_FILE)
               if [ "$cache" != unset ]; then
-                echo "the profile passes on GDK_PIXBUF_MODULE_FILE=$cache from the session: NixOS's"
+                echo "${fhs.name} passes on GDK_PIXBUF_MODULE_FILE=$cache from the session: NixOS's"
                 echo "programs.gdk-pixbuf points it at a loaders.cache of the host's aarch64 modules,"
                 echo "which an x86 gdk-pixbuf under FEX cannot load"
                 exit 1
               fi
-            ''
-            + lib.concatMapStrings (fhs: ''
               locpath=$(sourced ${(fhs.override { locales = [ "de_DE.UTF-8/UTF-8" ]; }).fhsenv} LOCPATH)
               loaded=$(LOCPATH="$locpath" LC_ALL=de_DE.UTF-8 ${lib.getExe' pkgs.glibc "locale"} charmap 2>&1)
               if [ "$loaded" != UTF-8 ]; then

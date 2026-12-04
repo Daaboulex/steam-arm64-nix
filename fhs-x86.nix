@@ -50,6 +50,7 @@ buildFHSEnv {
   ];
 
   profile = ''
+    unset GDK_PIXBUF_MODULE_FILE
     ${lib.optionalString (locales != [ ]) "export LOCPATH=${guestLocales}"}
   '';
 
