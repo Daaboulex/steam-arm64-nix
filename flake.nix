@@ -467,8 +467,16 @@
             in
             pkgs.runCommand "steam-arm64-guest-profile" { } ''
               sourced() {
-                env -i PATH="$PATH" bash -c '. "$1/etc/profile"; printf "%s" "''${!2-unset}"' _ "$1" "$2"
+                env -i PATH="$PATH" GDK_PIXBUF_MODULE_FILE=/nix/store/aarch64-loaders.cache \
+                  bash -c '. "$1/etc/profile"; printf "%s" "''${!2-unset}"' _ "$1" "$2"
               }
+              cache=$(sourced ${self'.packages.steam-arm64-fhs.fhsenv} GDK_PIXBUF_MODULE_FILE)
+              if [ "$cache" != unset ]; then
+                echo "the profile passes on GDK_PIXBUF_MODULE_FILE=$cache from the session: NixOS's"
+                echo "programs.gdk-pixbuf points it at a loaders.cache of the host's aarch64 modules,"
+                echo "which an x86 gdk-pixbuf under FEX cannot load"
+                exit 1
+              fi
               locpath=$(sourced ${withLocales.fhsenv} LOCPATH)
               loaded=$(LOCPATH="$locpath" LC_ALL=de_DE.UTF-8 ${lib.getExe' pkgs.glibc "locale"} charmap 2>&1)
               if [ "$loaded" != UTF-8 ]; then

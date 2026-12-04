@@ -168,6 +168,7 @@ buildFHSEnv {
     ];
   profile = ''
     unset GIO_EXTRA_MODULES
+    unset GDK_PIXBUF_MODULE_FILE
     export SDL_JOYSTICK_DISABLE_UDEV=1
     export PATH="${steam-runtime-arm64}/bin:$PATH"
     export FUSERMOUNT_PROG=/usr/bin/fusermount3
