@@ -84,8 +84,12 @@ in
       type = lib.types.package;
       default = pkgs.steam-arm64;
       defaultText = lib.literalExpression "pkgs.steam-arm64";
-      apply = launcher: forHost launcher cfg.extraCompatPackages;
-      description = "the native client's launcher from this flake's overlay; pkgs.steam-arm64-beta pins Valve's publicbeta channel. The module rebuilds it for the kernel's page size and with extraCompatPackages";
+      apply =
+        launcher:
+        forHost (launcher.override (prev: {
+          steam-arm64-fhs = prev.steam-arm64-fhs.override { locales = config.i18n.supportedLocales; };
+        })) cfg.extraCompatPackages;
+      description = "the native client's launcher from this flake's overlay; pkgs.steam-arm64-beta pins Valve's publicbeta channel. The module rebuilds it for the kernel's page size, with extraCompatPackages, and with the host's i18n.supportedLocales, which its FHS builds as directory-format locales and names in LOCPATH";
     };
     pageSize = lib.mkOption {
       type = lib.types.enum (lib.attrValues granules);

@@ -41,6 +41,20 @@ the library, when the loader cannot find one, when a library taken from
 Valve's runtime is no longer needed, and when the loader would serve one of
 those from anywhere but Valve's runtime. Each client or runtime update runs it.
 
+## Locales
+
+nixpkgs' glibc finds its locales in the archive `LOCALE_ARCHIVE` names, a
+variable only nixpkgs' own glibc patch reads. The x86 programs FEX runs use the
+stock glibc of the FEX rootfs, which ignores it, so with the archive alone they
+find no locale beyond the C ones the rootfs ships. Every glibc reads
+directory-format locales from the directories `LOCPATH` names and skips its
+archive while `LOCPATH` is set, so [`fhs.nix`](../fhs.nix) builds the locales it
+is given in that format and names them in `LOCPATH`, and the native and the x86
+programs see the same set. The module gives it the host's
+`i18n.supportedLocales`, the list the host's own archive is built from; `"all"`
+builds every entry of glibc's SUPPORTED list. With an empty list the profile
+sets no `LOCPATH`, and the native programs keep the FHS's archive.
+
 ## Channels
 
 `steam-arm64` pins Valve's stable manifest and leaves the client on stable.

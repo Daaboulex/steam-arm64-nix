@@ -1,20 +1,15 @@
 {
   lib,
   buildFHSEnv,
+  callPackage,
   replaceVars,
-  glibcLocales,
   steam-runtime-arm64,
   steam-runtime-arm64-libs,
   runCommand,
+  locales ? [ ],
 }:
 let
-  locales = glibcLocales.override {
-    allLocales = false;
-    locales = [
-      "en_US.UTF-8/UTF-8"
-      "de_DE.UTF-8/UTF-8"
-    ];
-  };
+  guestLocales = callPackage ./guest-locales.nix { inherit locales; };
   guestRun = runCommand "steam-arm64-guest-run" { } ''
     install -Dm755 ${replaceVars ./guest-run.sh { dbusConf = "${./session-bus.conf}"; }} "$out"
   '';
@@ -180,7 +175,7 @@ buildFHSEnv {
     export __EGL_VENDOR_LIBRARY_DIRS=/run/opengl-driver/share/glvnd/egl_vendor.d
     export LIBVA_DRIVERS_PATH=/run/opengl-driver/lib/dri
     export VDPAU_DRIVER_PATH=/run/opengl-driver/lib/vdpau
-    export LOCALE_ARCHIVE=${locales}/lib/locale/locale-archive
+    ${lib.optionalString (locales != [ ]) "export LOCPATH=${guestLocales}"}
 
     if [ -z ''${TZ+x} ]; then
       if new_TZ=$(readlink -f /etc/localtime | grep -P -o '(?<=/zoneinfo/).*$'); then

@@ -95,6 +95,25 @@ Every feature, for both clients, with what it was checked against:
 
 Every option, with its type and default: [docs/OPTIONS.md](docs/OPTIONS.md).
 
+## Locales
+
+With the module, the programs the native client starts get the host's locales:
+the module hands the native client's FHS the entries of `i18n.supportedLocales`,
+`"all"` included. Without the module, pass the list yourself, in the same
+`name/charmap` form:
+
+```nix
+pkgs.steam-arm64.override (prev: {
+  steam-arm64-fhs = prev.steam-arm64-fhs.override {
+    locales = [ "de_DE.UTF-8/UTF-8" ];
+  };
+})
+```
+
+With no list, as with `nix run`, the x86 programs under FEX get only C and the
+C.UTF-8 the FEX rootfs ships. Why the list is needed:
+[docs/DESIGN.md](docs/DESIGN.md#locales).
+
 ## Beta channel
 
 `steam-arm64-beta` follows Valve's public beta instead of stable. It opts the
@@ -122,7 +141,7 @@ script -q -c "steam-arm64" steam-arm64.log
 ## More
 
 - [docs/DESIGN.md](docs/DESIGN.md): why a virtual machine, how a launcher
-  chooses where to run, where the client's libraries come from
+  chooses where to run, where the client's libraries and locales come from
 - [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): building, the checks, updating
   the pinned client
 

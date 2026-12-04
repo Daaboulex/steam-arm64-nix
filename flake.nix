@@ -417,6 +417,94 @@
             touch "$out"
           '';
 
+          checks.guest-locales-built =
+            let
+              entries = [
+                "C.UTF-8/UTF-8"
+                "de_DE.UTF-8/UTF-8"
+                "nl_NL/ISO-8859-1"
+                "sr_RS@latin/UTF-8"
+              ];
+              built = pkgs.callPackage ./guest-locales.nix { locales = entries; };
+            in
+            pkgs.runCommand "steam-arm64-guest-locales-built" { } ''
+              dir=${built}
+              if [ -e "$dir/locale-archive" ]; then
+                echo "$dir holds a locale archive; the stock glibc of the FEX rootfs reads only"
+                echo "directory-format locales through LOCPATH"
+                exit 1
+              fi
+              count=$(find "$dir" -mindepth 1 -maxdepth 1 | wc -l)
+              if [ "$count" -ne ${toString (lib.length entries)} ]; then
+                echo "$dir holds $count entries, wanted the ${toString (lib.length entries)} locales passed in:"
+                ls "$dir"
+                exit 1
+              fi
+              for locale in "$dir"/*; do
+                for category in LC_ADDRESS LC_COLLATE LC_CTYPE LC_IDENTIFICATION LC_MEASUREMENT \
+                  LC_MESSAGES/SYS_LC_MESSAGES LC_MONETARY LC_NAME LC_NUMERIC LC_PAPER LC_TELEPHONE LC_TIME; do
+                  test -f "$locale/$category" || {
+                    echo "$locale is not a directory-format locale: it has no $category"
+                    exit 1
+                  }
+                done
+              done
+              for entry in ${lib.escapeShellArgs entries}; do
+                name=''${entry%/*}
+                charmap=''${entry#*/}
+                loaded=$(LOCPATH="$dir" LC_ALL="$name" ${lib.getExe' pkgs.glibc "locale"} charmap 2>&1)
+                if [ "$loaded" != "$charmap" ]; then
+                  echo "$name, passed in as $entry, does not load from $dir as $charmap: $loaded"
+                  exit 1
+                fi
+              done
+              touch "$out"
+            '';
+
+          checks.guest-profile =
+            let
+              withLocales = self'.packages.steam-arm64-fhs.override { locales = [ "de_DE.UTF-8/UTF-8" ]; };
+            in
+            pkgs.runCommand "steam-arm64-guest-profile" { } ''
+              sourced() {
+                env -i PATH="$PATH" bash -c '. "$1/etc/profile"; printf "%s" "''${!2-unset}"' _ "$1" "$2"
+              }
+              locpath=$(sourced ${withLocales.fhsenv} LOCPATH)
+              loaded=$(LOCPATH="$locpath" LC_ALL=de_DE.UTF-8 ${lib.getExe' pkgs.glibc "locale"} charmap 2>&1)
+              if [ "$loaded" != UTF-8 ]; then
+                echo "built with de_DE.UTF-8/UTF-8, the profile sets LOCPATH to $locpath, where de_DE.UTF-8 loads as: $loaded"
+                exit 1
+              fi
+              locpath=$(sourced ${self'.packages.steam-arm64-fhs.fhsenv} LOCPATH)
+              if [ "$locpath" != unset ]; then
+                echo "built with no locales, the profile sets LOCPATH to '$locpath'. A set LOCPATH makes"
+                echo "every glibc skip its locale archive, so the native programs would lose theirs."
+                exit 1
+              fi
+              touch "$out"
+            '';
+
+          checks.fhs-names-no-locale = pkgs.runCommand "steam-arm64-fhs-names-no-locale" { } ''
+            sed -n 's,^\([^ ]*\)/\([^ ]*\) \\$,\1\n\2,p' ${pkgs.glibcLocales}/share/i18n/SUPPORTED | sort -u >names
+            test -s names
+            for f in ${./fhs.nix} ${./guest-locales.nix}; do
+              status=0
+              hits=$(grep -nwF -f names "$f") || status=$?
+              if [ "$status" -eq 0 ]; then
+                echo "$f names a locale or a charmap of glibc's SUPPORTED list itself:"
+                echo "$hits"
+                echo "the guest's locales are the locales argument, which the module fills from the host's"
+                echo "i18n.supportedLocales, and each entry names its own charmap"
+                exit 1
+              fi
+              if [ "$status" -ne 1 ]; then
+                echo "grep could not read $f (exit $status)"
+                exit 1
+              fi
+            done
+            touch "$out"
+          '';
+
           checks.overlay-resolves =
             let
               overlaid = import inputs.nixpkgs {
@@ -1157,6 +1245,44 @@
                   registered FEX-i386 ':FEX-i386:M::\x7fELF\x01\x01\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x02\x00\x03\x00:' ':/run/binfmt/FEX-i386:PCF'
                   echo "every refusal fires for its own reason and the host and guest wiring hold" > "$out"
                 ''
+              else
+                lib.concatMapStringsSep "\n" (p: "echo ${lib.escapeShellArg p}") problems + "\nexit 1\n"
+            );
+
+          checks.guest-locales-follow-the-host =
+            let
+              sys = evalModule {
+                kernelPages = "16K";
+                extra.i18n = {
+                  defaultLocale = "de_DE.UTF-8";
+                  extraLocaleSettings.LC_TIME = "fr_FR.UTF-8";
+                };
+              };
+              hostLocales = sys.config.i18n.supportedLocales;
+              withHostLocales = sys.pkgs.steam-arm64.override (prev: {
+                steam-arm64-fhs = prev.steam-arm64-fhs.override { locales = hostLocales; };
+              });
+              want = label: cond: lib.optional (!cond) label;
+              problems =
+                want
+                  "the test host's i18n.supportedLocales holds its default locale and its LC_TIME, got: ${toString hostLocales}"
+                  (
+                    lib.all (l: lib.elem l hostLocales) [
+                      "de_DE.UTF-8/UTF-8"
+                      "fr_FR.UTF-8/UTF-8"
+                    ]
+                  )
+                ++
+                  want
+                    "programs.steam-arm64.package is the launcher whose FHS is built with the host's i18n.supportedLocales"
+                    (sys.config.programs.steam-arm64.package.drvPath == withHostLocales.drvPath)
+                ++ want "the host's locales reach the launcher at all" (
+                  withHostLocales.drvPath != sys.pkgs.steam-arm64.drvPath
+                );
+            in
+            pkgs.runCommand "steam-arm64-guest-locales-follow-the-host" { } (
+              if problems == [ ] then
+                ''touch "$out"''
               else
                 lib.concatMapStringsSep "\n" (p: "echo ${lib.escapeShellArg p}") problems + "\nexit 1\n"
             );

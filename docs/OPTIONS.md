@@ -14,7 +14,7 @@ Type: `boolean`. Default: `false`.
 
 ### `programs.steam-arm64.package`
 
-the native client's launcher from this flake's overlay; pkgs.steam-arm64-beta pins Valve's publicbeta channel. The module rebuilds it for the kernel's page size and with extraCompatPackages
+the native client's launcher from this flake's overlay; pkgs.steam-arm64-beta pins Valve's publicbeta channel. The module rebuilds it for the kernel's page size, with extraCompatPackages, and with the host's i18n.supportedLocales, which its FHS builds as directory-format locales and names in LOCPATH
 
 Type: `package`. Default: `pkgs.steam-arm64`.
 
