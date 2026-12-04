@@ -24,6 +24,39 @@ aarch64 compatibility tools for the native client's dropdown, each with a steamc
 
 Type: `list of package`. Default: `[ ]`.
 
+### `programs.steam-arm64.gamescopeSession.enable`
+
+Whether to enable a gamescope session running the native client, offered by the display manager as Steam (ARM64), and the steam-arm64-gamescope command that starts the same pair, nested in a desktop when run from one; programs.steam.gamescopeSession's counterpart. It turns on programs.gamescope, whose gamescope this flake's overlay patches to use a GPU with no display of its own, as Apple's under Asahi.
+
+Type: `boolean`. Default: `false`.
+
+### `programs.steam-arm64.gamescopeSession.args`
+
+arguments passed to gamescope for the session, as programs.steam.gamescopeSession.args takes them
+
+Type: `list of string`. Default: `[ ]`.
+
+### `programs.steam-arm64.gamescopeSession.env`
+
+environment variables exported before gamescope starts, as programs.steam.gamescopeSession.env takes them
+
+Type: `attribute set of string`. Default: `{ }`.
+
+### `programs.steam-arm64.gamescopeSession.steamArgs`
+
+arguments passed to the native client for the session; the default is programs.steam.gamescopeSession.steamArgs' own, Big Picture with PipeWire's DMA-BUF capture
+
+Type: `list of string`.
+
+Default:
+
+```nix
+[
+  "-tenfoot"
+  "-pipewire-dmabuf"
+]
+```
+
 ### `programs.steam-arm64.hostBinfmt`
 
 register FEX as the host's x86-64 and i386 binfmt handler (FEX-x86_64 and FEX-i386, opened at registration so x86 binaries still run inside pressure-vessel's containers), mount the FEX rootfs at /run/fex-emu/rootfs and set FEX_ROOTFS session-wide: what x86 games, x86 Proton and steam-x86 need on a 4K-page host. On the other page sizes muvm's guest does all of this itself

@@ -1,0 +1,24 @@
+rendervulkan: allow render-only devices for nested backends
+
+gamescope refuses a Vulkan device whose DRM properties name no primary node,
+whichever backend it runs. A nested or headless gamescope renders through the
+render node alone and never takes the display, so the refusal leaves it no GPU
+on hardware whose GPU and display controller are separate devices, as Apple's
+are under Asahi: "physical device has no primary node". The check now applies
+only to the session backends that drive the display themselves.
+
+Upstream: ValveSoftware/gamescope#2365, open, which fixes ValveSoftware/gamescope#1966.
+
+diff --git a/src/rendervulkan.cpp b/src/rendervulkan.cpp
+index 1db9a46a5..d5264d1b6 100644
+--- a/src/rendervulkan.cpp
++++ b/src/rendervulkan.cpp
+@@ -473,7 +473,7 @@ bool CVulkanDevice::createDevice()
+ 		};
+ 		vk.GetPhysicalDeviceProperties2( physDev(), &props2 );
+ 
+-		if ( !GetBackend()->UsesVulkanSwapchain() && !drmProps.hasPrimary ) {
++		if ( !GetBackend()->UsesVulkanSwapchain() && GetBackend()->IsSessionBased() && !drmProps.hasPrimary ) {
+ 			vk_log.errorf( "physical device has no primary node" );
+ 			return false;
+ 		}

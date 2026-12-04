@@ -69,6 +69,25 @@ let
       ) config.boot.binfmt.registrations
     );
   crowdedMagics = lib.filterAttrs (_: magic: lib.length (handlersOf magic) != 1) elfMagics;
+  steam-arm64-gamescope =
+    let
+      exports = lib.mapAttrsToList (n: v: "export ${n}=${v}") cfg.gamescopeSession.env;
+    in
+    pkgs.writeShellScriptBin "steam-arm64-gamescope" ''
+      ${lib.concatStringsSep "\n" exports}
+      gamescope --steam ${toString cfg.gamescopeSession.args} -- ${lib.getExe cfg.package} ${toString cfg.gamescopeSession.steamArgs}
+    '';
+  gamescopeSessionFile =
+    (pkgs.writeTextDir "share/wayland-sessions/steam-arm64.desktop" ''
+      [Desktop Entry]
+      Name=Steam (ARM64)
+      Comment=Valve's aarch64 Steam client in a gamescope session
+      Exec=${lib.getExe steam-arm64-gamescope}
+      Type=Application
+    '').overrideAttrs
+      (_: {
+        passthru.providedSessions = [ "steam-arm64" ];
+      });
   forHost =
     launcher: fhs: tools:
     launcher.override (prev: {
@@ -106,6 +125,27 @@ in
       type = lib.types.listOf lib.types.package;
       default = [ ];
       description = "aarch64 compatibility tools for the native client's dropdown, each with a steamcompattool output or a compatibilitytool.vdf at its root, as programs.steam.extraCompatPackages takes them";
+    };
+    gamescopeSession = {
+      enable = lib.mkEnableOption "a gamescope session running the native client, offered by the display manager as Steam (ARM64), and the steam-arm64-gamescope command that starts the same pair, nested in a desktop when run from one; programs.steam.gamescopeSession's counterpart. It turns on programs.gamescope, whose gamescope this flake's overlay patches to use a GPU with no display of its own, as Apple's under Asahi";
+      args = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [ ];
+        description = "arguments passed to gamescope for the session, as programs.steam.gamescopeSession.args takes them";
+      };
+      env = lib.mkOption {
+        type = lib.types.attrsOf lib.types.str;
+        default = { };
+        description = "environment variables exported before gamescope starts, as programs.steam.gamescopeSession.env takes them";
+      };
+      steamArgs = lib.mkOption {
+        type = lib.types.listOf lib.types.str;
+        default = [
+          "-tenfoot"
+          "-pipewire-dmabuf"
+        ];
+        description = "arguments passed to the native client for the session; the default is programs.steam.gamescopeSession.steamArgs' own, Big Picture with PipeWire's DMA-BUF capture";
+      };
     };
     remotePlay.openFirewall = openFirewall "remotePlay" "Remote Play and Steam Link, whose discovery broadcast cannot leave the guest, so a LAN device reaches this client through these ports alone";
     localNetworkGameTransfers.openFirewall = openFirewall "localNetworkGameTransfers" "game transfers from another Steam client on the LAN";
@@ -172,12 +212,25 @@ in
         }; the kernel runs the first registered and the others never see a binary, so drop the other handler (an x86 entry in boot.binfmt.emulatedSystems, say) or hostBinfmt";
       }
       {
+        assertion = cfg.gamescopeSession.enable -> config.programs.gamescope.enable;
+        message = "programs.steam-arm64.gamescopeSession runs the gamescope programs.gamescope installs, and programs.gamescope.enable is false";
+      }
+      {
         assertion = cfg.x86.enable && fexOnHost -> cfg.hostBinfmt;
         message = "programs.steam-arm64.x86: on a 4K-page host, or with pageSwitch, the x86 client runs under the host's FEX and needs programs.steam-arm64.hostBinfmt for the binfmt handler and the FEX rootfs";
       }
     ];
 
-    environment.systemPackages = [ cfg.package ] ++ lib.optional cfg.x86.enable cfg.x86.package;
+    environment.systemPackages = [
+      cfg.package
+    ]
+    ++ lib.optional cfg.x86.enable cfg.x86.package
+    ++ lib.optional cfg.gamescopeSession.enable steam-arm64-gamescope;
+
+    programs.gamescope.enable = lib.mkDefault cfg.gamescopeSession.enable;
+    services.displayManager.sessionPackages = lib.mkIf cfg.gamescopeSession.enable [
+      gamescopeSessionFile
+    ];
 
     boot.binfmt.registrations = lib.mkIf cfg.hostBinfmt (lib.mapAttrs (_: registration) elfMagics);
 

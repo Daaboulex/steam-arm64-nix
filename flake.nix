@@ -579,6 +579,48 @@
                 touch "$out"
               '';
 
+          checks.gamescope-session =
+            let
+              sessionSys = evalModule {
+                kernelPages = "16K";
+                settings.gamescopeSession.enable = true;
+              };
+              sessionCfg = sessionSys.config;
+              refused =
+                (evalModule {
+                  kernelPages = "16K";
+                  settings.gamescopeSession.enable = true;
+                  extra.programs.gamescope.enable = false;
+                }).config.assertions;
+              failed = map (a: a.message) (lib.filter (a: !a.assertion) sessionCfg.assertions);
+              refusal = lib.filter (
+                a: !a.assertion && lib.hasPrefix "programs.steam-arm64.gamescopeSession" a.message
+              ) refused;
+              launcher = lib.getExe sessionCfg.programs.steam-arm64.package;
+            in
+            pkgs.runCommand "steam-arm64-gamescope-session" { } ''
+              ${lib.optionalString (failed != [ ]) ''
+                echo "a 16K host with gamescopeSession fails its assertions: ${lib.concatStringsSep " | " failed}"
+                exit 1
+              ''}
+              ${lib.optionalString (!sessionCfg.programs.gamescope.enable) ''
+                echo "gamescopeSession must turn on programs.gamescope, as programs.steam.gamescopeSession does"
+                exit 1
+              ''}
+              ${lib.optionalString (refusal == [ ]) ''
+                echo "gamescopeSession with programs.gamescope turned off must be refused by an assertion"
+                exit 1
+              ''}
+              session=${lib.head sessionCfg.services.displayManager.sessionPackages}/share/wayland-sessions/steam-arm64.desktop
+              script=$(sed -n 's/^Exec=//p' "$session")
+              grep -qE -- '^gamescope --steam +-- ${launcher} -tenfoot -pipewire-dmabuf$' "$script" || {
+                echo "the session must run the native client's launcher under gamescope with the default steamArgs; it runs:"
+                cat "$script"
+                exit 1
+              }
+              touch "$out"
+            '';
+
           checks.remote-play-ports-published =
             let
               ours =
@@ -1530,22 +1572,16 @@
 
       flake.nixosModules.default = import ./module.nix;
 
-      flake.overlays.default = final: prev: {
-        muvm = final.callPackage ./muvm-patched.nix { inherit (prev) muvm; };
-        steam-arm64-client = final.callPackage ./package.nix { channel = "stable"; };
-        steam-arm64-client-beta = final.callPackage ./package.nix { channel = "publicbeta"; };
-        steam-runtime-arm64 = final.callPackage ./runtime.nix { };
-        steam-runtime-arm64-libs = final.callPackage ./runtime-libs.nix { };
-        steam-arm64-fhs = final.callPackage ./fhs.nix { };
-        steam-x86-rootfs = final.callPackage ./fex-rootfs-x86.nix { };
-        fex-emulator-x86 = final.callPackage ./fex-emulator-x86.nix { };
-        steam-x86-fhs = final.callPackage ./fhs-x86.nix { steam-x86-entry = final.steam-unwrapped; };
-        steam-x86 = final.callPackage ./launcher-x86.nix { };
-        steam-arm64 = final.callPackage ./launcher.nix { channel = "stable"; };
-        steam-arm64-beta = final.callPackage ./launcher.nix {
-          channel = "publicbeta";
-          steam-arm64-client = final.steam-arm64-client-beta;
+      flake.overlays =
+        let
+          fixes = ./overlays;
+          fixOverlays = map (name: (import (fixes + "/${name}")).overlay) (
+            builtins.filter (inputs.nixpkgs.lib.hasSuffix ".nix") (builtins.attrNames (builtins.readDir fixes))
+          );
+        in
+        {
+          default = inputs.nixpkgs.lib.composeManyExtensions ([ inputs.self.overlays.probe ] ++ fixOverlays);
+          probe = import ./overlay.nix;
         };
-      };
     };
 }
