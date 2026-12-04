@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-OUTPUT_FILE="${GITHUB_OUTPUT:-/tmp/update-outputs.env}"
-: >"$OUTPUT_FILE"
-output() { echo "$1=$2" >>"$OUTPUT_FILE"; }
+if [ -n "${GITHUB_OUTPUT:-}" ]; then
+  : >"$GITHUB_OUTPUT"
+  exec {outputs}>>"$GITHUB_OUTPUT"
+else
+  exec {outputs}>&1
+fi
+output() { echo "$1=$2" >&"$outputs"; }
 log() { echo "==> $*" >&2; }
 err() { echo "::error::$*" >&2; }
 
