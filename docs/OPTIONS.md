@@ -62,7 +62,7 @@ Type: `boolean`. Default: `false`.
 
 ### `programs.steam-arm64.x86.package`
 
-the x86 client's launcher from this flake's overlay, rebuilt by the module for the kernel's page size and with x86.extraCompatPackages
+the x86 client's launcher from this flake's overlay, rebuilt by the module for the kernel's page size, with x86.extraCompatPackages, and with the host's i18n.supportedLocales, which its FHS builds as directory-format locales and names in LOCPATH
 
 Type: `package`. Default: `pkgs.steam-x86`.
 

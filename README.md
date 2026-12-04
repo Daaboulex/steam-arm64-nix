@@ -97,14 +97,22 @@ Every option, with its type and default: [docs/OPTIONS.md](docs/OPTIONS.md).
 
 ## Locales
 
-With the module, the programs the native client starts get the host's locales:
-the module hands the native client's FHS the entries of `i18n.supportedLocales`,
+With the module, the programs either client starts get the host's locales: the
+module hands the FHS of each client the entries of `i18n.supportedLocales`,
 `"all"` included. Without the module, pass the list yourself, in the same
-`name/charmap` form:
+`name/charmap` form, to `steam-arm64-fhs` or `steam-x86-fhs`:
 
 ```nix
 pkgs.steam-arm64.override (prev: {
   steam-arm64-fhs = prev.steam-arm64-fhs.override {
+    locales = [ "de_DE.UTF-8/UTF-8" ];
+  };
+})
+```
+
+```nix
+pkgs.steam-x86.override (prev: {
+  steam-x86-fhs = prev.steam-x86-fhs.override {
     locales = [ "de_DE.UTF-8/UTF-8" ];
   };
 })

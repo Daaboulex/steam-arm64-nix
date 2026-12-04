@@ -70,12 +70,13 @@ let
     );
   crowdedMagics = lib.filterAttrs (_: magic: lib.length (handlersOf magic) != 1) elfMagics;
   forHost =
-    launcher: tools:
-    launcher.override {
+    launcher: fhs: tools:
+    launcher.override (prev: {
       guest = !host;
       inherit (cfg) pageSwitch;
       extraCompatTools = tools;
-    };
+      ${fhs} = prev.${fhs}.override { locales = config.i18n.supportedLocales; };
+    });
 in
 {
   options.programs.steam-arm64 = {
@@ -84,11 +85,7 @@ in
       type = lib.types.package;
       default = pkgs.steam-arm64;
       defaultText = lib.literalExpression "pkgs.steam-arm64";
-      apply =
-        launcher:
-        forHost (launcher.override (prev: {
-          steam-arm64-fhs = prev.steam-arm64-fhs.override { locales = config.i18n.supportedLocales; };
-        })) cfg.extraCompatPackages;
+      apply = launcher: forHost launcher "steam-arm64-fhs" cfg.extraCompatPackages;
       description = "the native client's launcher from this flake's overlay; pkgs.steam-arm64-beta pins Valve's publicbeta channel. The module rebuilds it for the kernel's page size, with extraCompatPackages, and with the host's i18n.supportedLocales, which its FHS builds as directory-format locales and names in LOCPATH";
     };
     pageSize = lib.mkOption {
@@ -118,8 +115,8 @@ in
         type = lib.types.package;
         default = pkgs.steam-x86;
         defaultText = lib.literalExpression "pkgs.steam-x86";
-        apply = launcher: forHost launcher cfg.x86.extraCompatPackages;
-        description = "the x86 client's launcher from this flake's overlay, rebuilt by the module for the kernel's page size and with x86.extraCompatPackages";
+        apply = launcher: forHost launcher "steam-x86-fhs" cfg.x86.extraCompatPackages;
+        description = "the x86 client's launcher from this flake's overlay, rebuilt by the module for the kernel's page size, with x86.extraCompatPackages, and with the host's i18n.supportedLocales, which its FHS builds as directory-format locales and names in LOCPATH";
       };
       extraCompatPackages = lib.mkOption {
         type = lib.types.listOf lib.types.package;

@@ -48,12 +48,14 @@ variable only nixpkgs' own glibc patch reads. The x86 programs FEX runs use the
 stock glibc of the FEX rootfs, which ignores it, so with the archive alone they
 find no locale beyond the C ones the rootfs ships. Every glibc reads
 directory-format locales from the directories `LOCPATH` names and skips its
-archive while `LOCPATH` is set, so [`fhs.nix`](../fhs.nix) builds the locales it
-is given in that format and names them in `LOCPATH`, and the native and the x86
-programs see the same set. The module gives it the host's
-`i18n.supportedLocales`, the list the host's own archive is built from; `"all"`
-builds every entry of glibc's SUPPORTED list. With an empty list the profile
-sets no `LOCPATH`, and the native programs keep the FHS's archive.
+archive while `LOCPATH` is set, so the FHS of each client,
+[`fhs.nix`](../fhs.nix) and [`fhs-x86.nix`](../fhs-x86.nix), builds the locales
+it is given in that format with [`guest-locales.nix`](../guest-locales.nix) and
+names them in `LOCPATH`, and the native and the x86 programs see the same set.
+The module gives both the host's `i18n.supportedLocales`, the list the host's
+own archive is built from; `"all"` builds every entry of glibc's SUPPORTED list.
+With an empty list the profile sets no `LOCPATH`, and the native programs keep
+their archive.
 
 ## Channels
 

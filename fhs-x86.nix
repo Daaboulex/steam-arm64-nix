@@ -1,13 +1,16 @@
 {
   lib,
   buildFHSEnv,
+  callPackage,
   replaceVars,
   runCommand,
   fex,
   steam-x86-entry,
   fex-emulator-x86,
+  locales ? [ ],
 }:
 let
+  guestLocales = callPackage ./guest-locales.nix { inherit locales; };
   guestRun = runCommand "steam-x86-guest-run" { } ''
     install -Dm755 ${
       replaceVars ./guest-run-x86.sh {
@@ -45,6 +48,10 @@ buildFHSEnv {
     "/run/fex-emu"
     "/run/fex-emu"
   ];
+
+  profile = ''
+    ${lib.optionalString (locales != [ ]) "export LOCPATH=${guestLocales}"}
+  '';
 
   runScript = "${guestRun}";
 
