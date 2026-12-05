@@ -579,6 +579,27 @@
                 touch "$out"
               '';
 
+          checks.extra-packages-reach-the-client =
+            let
+              marker = pkgs.writeShellScriptBin "steam-arm64-extra-package" "exit 0";
+              launcher =
+                (evalModule {
+                  kernelPages = "16K";
+                  settings.extraPackages = [ marker ];
+                }).config.programs.steam-arm64.package;
+            in
+            pkgs.runCommand "steam-arm64-extra-packages-reach-the-client" { } ''
+              fhs=$(grep -o '/nix/store/[a-z0-9]*-steam-arm64-fhs/bin/steam-arm64-fhs' ${lib.getExe launcher} | head -n 1)
+              [ -n "$fhs" ] || { echo "the launcher names no steam-arm64-fhs, so this check reads the wrong file"; exit 1; }
+              rootfs=$(grep -o '/nix/store/[a-z0-9]*-steam-arm64-fhs-fhsenv-rootfs' "$fhs" | head -n 1)
+              [ -n "$rootfs" ] || { echo "$fhs names no rootfs, so this check reads the wrong file"; exit 1; }
+              [ -x "$rootfs/usr/bin/steam-arm64-extra-package" ] || {
+                echo "a package in programs.steam-arm64.extraPackages is missing from the environment the client and its games run in ($rootfs/usr/bin)"
+                exit 1
+              }
+              touch "$out"
+            '';
+
           checks.gamescope-session =
             let
               sessionSys = evalModule {

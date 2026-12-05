@@ -14,7 +14,7 @@ Type: `boolean`. Default: `false`.
 
 ### `programs.steam-arm64.package`
 
-the native client's launcher from this flake's overlay; pkgs.steam-arm64-beta pins Valve's publicbeta channel. The module rebuilds it for the kernel's page size, with extraCompatPackages, and with the host's i18n.supportedLocales, which its FHS builds as directory-format locales and names in LOCPATH
+the native client's launcher from this flake's overlay; pkgs.steam-arm64-beta pins Valve's publicbeta channel. The module rebuilds it for the kernel's page size, with extraCompatPackages and extraPackages, and with the host's i18n.supportedLocales, which its FHS builds as directory-format locales and names in LOCPATH
 
 Type: `package`. Default: `pkgs.steam-arm64`.
 
@@ -23,6 +23,12 @@ Type: `package`. Default: `pkgs.steam-arm64`.
 aarch64 compatibility tools for the native client's dropdown, each with a steamcompattool output or a compatibilitytool.vdf at its root, as programs.steam.extraCompatPackages takes them
 
 Type: `list of package`. Default: `[ ]`.
+
+### `programs.steam-arm64.extraPackages`
+
+packages added to the environment the native client and its games run in, on the host or inside muvm's guest, as programs.steam.extraPackages takes them; a tool a game's launch options start, such as gamescope, goes here
+
+Type: `list of package`. Default: `[ ]`. Example: `[ pkgs.gamescope pkgs.mangohud ]`.
 
 ### `programs.steam-arm64.gamescopeSession.enable`
 

@@ -7,6 +7,7 @@
   steam-runtime-arm64-libs,
   runCommand,
   locales ? [ ],
+  extraPackages ? [ ],
 }:
 let
   guestLocales = callPackage ./guest-locales.nix { inherit locales; };
@@ -20,7 +21,9 @@ buildFHSEnv {
   multiArch = false;
 
   targetPkgs =
-    pkgs: with pkgs; [
+    pkgs:
+    with pkgs;
+    [
       bash
       coreutils
       file
@@ -165,7 +168,8 @@ buildFHSEnv {
           exec "$client" -shutdown
         '';
       })
-    ];
+    ]
+    ++ extraPackages;
   profile = ''
     unset GIO_EXTRA_MODULES
     unset GDK_PIXBUF_MODULE_FILE

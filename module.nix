@@ -89,12 +89,12 @@ let
         passthru.providedSessions = [ "steam-arm64" ];
       });
   forHost =
-    launcher: fhs: tools:
+    launcher: fhs: tools: fhsArguments:
     launcher.override (prev: {
       guest = !host;
       inherit (cfg) pageSwitch;
       extraCompatTools = tools;
-      ${fhs} = prev.${fhs}.override { locales = config.i18n.supportedLocales; };
+      ${fhs} = prev.${fhs}.override ({ locales = config.i18n.supportedLocales; } // fhsArguments);
     });
 in
 {
@@ -104,8 +104,10 @@ in
       type = lib.types.package;
       default = pkgs.steam-arm64;
       defaultText = lib.literalExpression "pkgs.steam-arm64";
-      apply = launcher: forHost launcher "steam-arm64-fhs" cfg.extraCompatPackages;
-      description = "the native client's launcher from this flake's overlay; pkgs.steam-arm64-beta pins Valve's publicbeta channel. The module rebuilds it for the kernel's page size, with extraCompatPackages, and with the host's i18n.supportedLocales, which its FHS builds as directory-format locales and names in LOCPATH";
+      apply =
+        launcher:
+        forHost launcher "steam-arm64-fhs" cfg.extraCompatPackages { inherit (cfg) extraPackages; };
+      description = "the native client's launcher from this flake's overlay; pkgs.steam-arm64-beta pins Valve's publicbeta channel. The module rebuilds it for the kernel's page size, with extraCompatPackages and extraPackages, and with the host's i18n.supportedLocales, which its FHS builds as directory-format locales and names in LOCPATH";
     };
     pageSize = lib.mkOption {
       type = lib.types.enum (lib.attrValues granules);
@@ -120,6 +122,12 @@ in
       type = lib.types.bool;
       default = false;
       description = "register FEX as the host's x86-64 and i386 binfmt handler (FEX-x86_64 and FEX-i386, opened at registration so x86 binaries still run inside pressure-vessel's containers), mount the FEX rootfs at /run/fex-emu/rootfs and set FEX_ROOTFS session-wide: what x86 games, x86 Proton and steam-x86 need on a 4K-page host. On the other page sizes muvm's guest does all of this itself";
+    };
+    extraPackages = lib.mkOption {
+      type = lib.types.listOf lib.types.package;
+      default = [ ];
+      example = lib.literalExpression "[ pkgs.gamescope pkgs.mangohud ]";
+      description = "packages added to the environment the native client and its games run in, on the host or inside muvm's guest, as programs.steam.extraPackages takes them; a tool a game's launch options start, such as gamescope, goes here";
     };
     extraCompatPackages = lib.mkOption {
       type = lib.types.listOf lib.types.package;
@@ -155,7 +163,7 @@ in
         type = lib.types.package;
         default = pkgs.steam-x86;
         defaultText = lib.literalExpression "pkgs.steam-x86";
-        apply = launcher: forHost launcher "steam-x86-fhs" cfg.x86.extraCompatPackages;
+        apply = launcher: forHost launcher "steam-x86-fhs" cfg.x86.extraCompatPackages { };
         description = "the x86 client's launcher from this flake's overlay, rebuilt by the module for the kernel's page size, with x86.extraCompatPackages, and with the host's i18n.supportedLocales, which its FHS builds as directory-format locales and names in LOCPATH";
       };
       extraCompatPackages = lib.mkOption {
