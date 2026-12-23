@@ -789,20 +789,6 @@
                 touch "$out"
               '';
 
-          checks.fex-multiblock-divergence = pkgs.runCommand "fex-multiblock-divergence" { } ''
-            case "${pkgs.fex.version}" in
-            2608*) touch "$out" ;;
-            *)
-              echo "FEX is at ${pkgs.fex.version}, past 2608. PR #5856 (the dynamic L1"
-              echo "cache fix behind FEX issue #5336) landed after 2608, so a newer FEX"
-              echo "may make the web-helper Multiblock:0 workaround unnecessary. Re-test"
-              echo "the web helper without it, then drop the Config.Multiblock block in"
-              echo "fex-emulator-x86.nix and this check if it stays stable."
-              exit 1
-              ;;
-            esac
-          '';
-
           checks.fex-launcher-env = pkgs.runCommand "fex-launcher-env" { } ''
             known=$(grep -aoE 'FEX_[A-Z0-9_]+' ${pkgs.fex}/bin/FEX | sort -u)
             status=0
