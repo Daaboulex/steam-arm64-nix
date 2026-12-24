@@ -20,6 +20,14 @@ which reads as a program that never ran. Capture through a pty instead. Any
 `FEX_` variable set on the same command reaches the translator, a namespace muvm
 forwards none of.
 
+- A guest started before a rebuild keeps serving the old code, because a
+  relaunch joins it: confirm no muvm process remains before testing.
+- The VM's process name is `libkrun VM`, with a space, so `pgrep -x libkrun`
+  never matches: look with `ps -eo pid,comm`.
+- No output from `LIBGL_DEBUG=verbose` means Mesa was never loaded: libglvnd
+  picks a GLX vendor first, and in the Steam sandbox the vendor comes from
+  `/run/opengl-driver/lib`, so check that folder inside the sandbox.
+
 To test the native aarch64 client:
 
 ```bash

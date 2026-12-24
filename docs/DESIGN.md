@@ -16,7 +16,9 @@ would still need the guest on a 16K kernel. Windows games go through Valve's Pro
 Proton go through Valve's own FEX compatibility tool, which the client
 downloads, and which takes its x86 Mesa from the FEX rootfs the launcher mounts.
 `steam-x86` is Valve's x86_64 client itself, translated by FEX inside the same
-microVM, in the FHS layout pressure-vessel needs so its webhelper renders.
+microVM, in the FHS layout pressure-vessel needs so its webhelper renders. Its
+entry point, nixpkgs' `steam-unwrapped`, only copies files, so it is taken from
+the host package set: the closure is native and the files are the same.
 
 ## Where the client's libraries come from
 
