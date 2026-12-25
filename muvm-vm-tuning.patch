@@ -1,3 +1,17 @@
+guest: raise the map limit and give freed memory back to the host
+
+x86 clients and games under FEX hold more memory maps than the kernel's
+default of 65530 allows, and the heuristic overcommit refuses some of their
+reservations. The guest sets vm.max_map_count and vm.overcommit_memory as
+the Steam Deck does.
+
+libkrun returns memory to the host only through free page reporting, and a
+4K guest reports only free blocks of 2 MiB and more, which Steam and a game
+rarely leave. The guest reports blocks from 128 KiB, a whole host page or
+more on a 4K, 16K and 64K host, and compacts its free memory more eagerly.
+
+A write that fails is printed, and the guest carries on with the default.
+
 --- a/crates/muvm/src/guest/bin/muvm-guest.rs
 +++ b/crates/muvm/src/guest/bin/muvm-guest.rs
 @@ -64,6 +64,30 @@

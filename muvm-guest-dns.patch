@@ -1,3 +1,14 @@
+guest: follow the host's /etc/resolv.conf when it ends below /run
+
+muvm mounts the resolv.conf its DHCP client wrote over /etc/resolv.conf,
+but a process in the guest still sees the host's link. On NixOS that link
+ends at /run/systemd/resolve/stub-resolv.conf, which does not exist in the
+guest, whose /run is its own memory, so every name lookup fails.
+
+After DHCP the guest follows the host's chain of links and, when it ends at
+a missing file below /run, copies its own resolv.conf there. A failure is
+printed and does not stop the vm.
+
 --- a/crates/muvm/src/guest/bin/muvm-guest.rs
 +++ b/crates/muvm/src/guest/bin/muvm-guest.rs
 @@ -2,6 +2,7 @@

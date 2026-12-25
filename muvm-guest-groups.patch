@@ -1,3 +1,11 @@
+guest: carry the user's supplementary groups into the vm
+
+setup_user claims the user and the primary group and nothing else. A device
+node made through /dev/uinput belongs to root and grants access by its
+group, so the virtual pad Steam Input makes was out of reach of every game.
+
+The guest claims the groups the user holds outside before it drops root.
+
 --- a/crates/muvm/src/guest/user.rs
 +++ b/crates/muvm/src/guest/user.rs
 @@ -1,4 +1,5 @@
