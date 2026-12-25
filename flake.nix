@@ -1124,6 +1124,36 @@
               touch "$out"
             '';
 
+          checks.module-eval-nixos = inputs.std.lib.nixosModuleCheck {
+            inherit (inputs) nixpkgs;
+            inherit system;
+            overlays = [ inputs.self.overlays.default ];
+            module = ./module.nix;
+            config = {
+              nixpkgs.config = consumerConfig;
+              programs.gamescope.enable = true;
+              programs.steam-arm64 = {
+                enable = true;
+                pageSize = 16384;
+                pageSwitch = fakePageSwitch;
+                hostBinfmt = true;
+                extraPackages = [ pkgs.hello ];
+                extraCompatPackages = [ pkgs.proton-ge-bin ];
+                gamescopeSession = {
+                  enable = true;
+                  args = [ "--hdr-enabled" ];
+                  env.MANGOHUD = "1";
+                };
+                x86 = {
+                  enable = true;
+                  extraCompatPackages = [ pkgs.proton-ge-bin ];
+                };
+                localNetworkGameTransfers.openFirewall = true;
+                remotePlay.openFirewall = true;
+              };
+            };
+          };
+
           checks.module-refusals =
             let
               ours = sys: map (a: a.message) (lib.filter (a: !a.assertion) sys.config.assertions);
