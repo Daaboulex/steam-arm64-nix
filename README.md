@@ -44,7 +44,10 @@ Then import the module and switch it on. The client is unfree.
 }
 ```
 
-Start it with `steam-arm64`, or `steam-x86` for the fallback client.
+The overlay also replaces nixpkgs' `muvm` and `gamescope` with patched builds,
+for everything on the system that uses them.
+
+Start it with `steam-arm64` or `steam`, or `steam-x86` for the fallback client.
 
 ## Will it run on my machine
 
