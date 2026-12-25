@@ -22,6 +22,9 @@ forwards none of.
 
 - A guest started before a rebuild keeps serving the old code, because a
   relaunch joins it: confirm no muvm process remains before testing.
+- With the VM already running, muvm hands the command to the guest and exits 0
+  at once: have the guest command write its exit status to a file and wait for
+  it.
 - The VM's process name is `libkrun VM`, with a space, so `pgrep -x libkrun`
   never matches: look with `ps -eo pid,comm`.
 - No output from `LIBGL_DEBUG=verbose` means Mesa was never loaded: libglvnd
