@@ -64,9 +64,9 @@ pin_rootfs() {
     output "error_type" "rootfs-fetch"
     return 2
   fi
-  url="$(printf '%s' "$index" | grep -oE 'https://rootfs\.fex-emu\.gg/Fedora_44/[0-9-]+/Fedora_44\.ero' | head -1)"
+  url="$(printf '%s' "$index" | grep -oE 'https://rootfs\.fex-emu\.gg/Fedora_[0-9]+/[0-9-]+/Fedora_[0-9]+\.ero' | sort -V | tail -1)"
   if [ -z "$url" ] || [ "$url" = "null" ]; then
-    err "the FEX rootfs index no longer names Fedora 44 (EroFS)"
+    err "the FEX rootfs index names no Fedora image (EroFS)"
     output "error_type" "rootfs-shape"
     return 1
   fi
