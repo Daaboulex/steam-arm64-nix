@@ -1,7 +1,7 @@
 # Steam for aarch64 (Nix)
 
 Valve's native aarch64 Steam client for NixOS, with Valve's x86_64 client as a
-fallback for what the native one cannot run.
+full client beside it, run emulated.
 
 It is developed and used daily on an Apple M1 under Asahi. Other aarch64
 machines have a path too, but nobody has tried them yet. Valve does not support
@@ -47,7 +47,7 @@ Then import the module and switch it on. The client is unfree.
 The overlay also replaces nixpkgs' `muvm` and `gamescope` with patched builds,
 for everything on the system that uses them.
 
-Start it with `steam-arm64` or `steam`, or `steam-x86` for the fallback client.
+Start it with `steam-arm64` or `steam`, or `steam-x86` for the x86_64 client.
 
 ## Will it run on my machine
 
@@ -89,7 +89,7 @@ Every feature, for both clients, with what it was checked against:
 
 | Option | What it is for |
 |---|---|
-| `x86.enable` | Install the x86_64 fallback client as well |
+| `x86.enable` | Install the x86_64 client as well |
 | `extraCompatPackages` | Extra compatibility tools for the native client, the same packages `programs.steam` takes |
 | `x86.extraCompatPackages` | The same for the x86_64 client |
 | `remotePlay.openFirewall` | Open the Remote Play ports on the host |

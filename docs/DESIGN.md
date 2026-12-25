@@ -158,8 +158,9 @@ the task manager name either client's window after the x86 entry.
 
 ## One shared Steam root
 
-Two costs of one shared root, accepted for a fallback client: both packages ship
-the x86-64 overlay files under `ubuntu12_64/` and `steamrt64/` at different
-sizes, so the first start of either client after the other one ran repairs
-those files and restarts once; and pressure-vessel regenerates the locales it
-misses at each container start, which is upstream noise.
+Two costs of one shared root, accepted so that both clients share one library:
+both packages ship the x86-64 overlay files under `ubuntu12_64/` and
+`steamrt64/` at different sizes, so the first start of either client after the
+other one ran repairs those files and restarts once; and pressure-vessel
+regenerates the locales it misses at each container start, which is upstream
+noise.

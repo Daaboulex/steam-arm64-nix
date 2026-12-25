@@ -2,8 +2,8 @@
 
 Both clients share one Steam root, so the library, the downloads and the
 compatibility tools are the same in each. The native client is the daily one;
-the x86 client is the fallback for what the ARM path cannot run. Each row names
-its evidence: a Steam log under `logs/`, a launch log, or a probe of the guest.
+the x86 client is a full client beside it, run emulated. Each row names its
+evidence: a Steam log under `logs/`, a launch log, or a probe of the guest.
 
 | Feature | Steam (native) | Steam (x86) | Evidence |
 |---|---|---|---|
