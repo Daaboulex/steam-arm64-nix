@@ -101,6 +101,10 @@
             mode = "gate";
             paths = [ "." ];
           };
+          std.detect.workflows = {
+            mode = "gate";
+            paths = [ ".github/workflows" ];
+          };
 
           packages.steam-arm64-client = pkgs.callPackage ./package.nix { channel = "stable"; };
           packages.steam-arm64-client-beta = pkgs.callPackage ./package.nix { channel = "publicbeta"; };
@@ -904,50 +908,6 @@
                 mkdir -p "$root/steamapps/common/Proton - Experimental (ARM64)"
                 doctor "$root"
                 expect_line "FAIL  Proton (ARM64) complete: Proton - Experimental (ARM64)" "a Proton (ARM64) directory without its proton script"
-                touch "$out"
-              '';
-
-          checks.host-probe-pins-follow-the-standard =
-            pkgs.runCommand "host-probe-pins-follow-the-standard" { }
-              ''
-                workflow=${./.github/workflows/host-probe.yml}
-                ours=$(grep -oE 'uses: [^ ]+' "$workflow")
-                if [ -z "$ours" ]; then
-                  echo "host-probe.yml uses no action at all"
-                  exit 1
-                fi
-                while IFS= read -r use; do
-                  if ! grep -qxE 'uses: [^ @]+@[0-9a-f]{40}' <<<"$use"; then
-                    echo "host-probe.yml has '$use', which is not pinned to a 40-character commit;"
-                    echo "a tag or a branch moves under the workflow, so pin the commit the"
-                    echo "standard's workflows pin."
-                    exit 1
-                  fi
-                done <<<"$ours"
-                theirs=$(grep -rhoE 'uses: [^ ]+@[0-9a-f]{40}' ${inputs.std}/.github/workflows/)
-                while IFS= read -r pin; do
-                  if ! grep -qxF -- "$pin" <<<"$theirs"; then
-                    echo "host-probe.yml pins '$pin', which none of the standard's workflows carries."
-                    echo "This workflow sits outside the synced callers, so dependabot moves the"
-                    echo "standard's pins and this check moves ours: set it to the standard's pin."
-                    exit 1
-                  fi
-                done <<<"$ours"
-                triggers=$(sed -n '/^on:/,/^permissions:/{/^  [a-z_]*:/p}' "$workflow")
-                if [ "$triggers" != "  workflow_dispatch:" ]; then
-                  echo "host-probe.yml runs on something besides workflow_dispatch:"
-                  echo "$triggers"
-                  echo "the probe needs root on a runner and proves one host; it is run by hand."
-                  exit 1
-                fi
-                grep -qF 'runs-on: ubuntu-24.04-arm' "$workflow" || {
-                  echo "host-probe.yml no longer runs on ubuntu-24.04-arm, the 4K-page aarch64 runner"
-                  exit 1
-                }
-                grep -qF 'nix run .#host-probe' "$workflow" || {
-                  echo "host-probe.yml no longer runs packages.host-probe"
-                  exit 1
-                }
                 touch "$out"
               '';
 
