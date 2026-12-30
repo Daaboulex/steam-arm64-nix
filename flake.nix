@@ -602,6 +602,22 @@
               touch "$out"
             '';
 
+          checks.module-brings-what-nixpkgs-steam-does =
+            let
+              inherit
+                (evalModule {
+                  kernelPages = "4K";
+                  settings = { };
+                })
+                config
+                ;
+            in
+            assert lib.assertMsg config.hardware.graphics.enable
+              "programs.steam-arm64 leaves hardware.graphics off, so the client finds no graphics driver";
+            assert lib.assertMsg config.hardware.steam-hardware.enable
+              "programs.steam-arm64 leaves hardware.steam-hardware off, so Steam Input opens no controller";
+            pkgs.runCommand "steam-arm64-module-brings-what-nixpkgs-steam-does" { } "touch $out";
+
           checks.gamescope-session =
             let
               sessionSys = evalModule {

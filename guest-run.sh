@@ -114,7 +114,7 @@ if [ "${1:-}" = "--doctor" ]; then
   fi
   printf 'info  gamepads the client can see: %s (inside the muvm guest, muvm forwards each one attached on the host)\n' "$gamepads"
   hidraws=$(find /dev -maxdepth 1 -name 'hidraw*' | wc -l)
-  printf 'info  hidraw devices the client can see: %s (always 0 inside the muvm guest, whose kernel has no HID stack, so Steam Input has no gyro, touchpad or lightbar there; on a 4K host they need hardware.steam-hardware.enable for the udev rules)\n' "$hidraws"
+  printf 'info  hidraw devices the client can see: %s (always 0 inside the muvm guest, whose kernel has no HID stack, so Steam Input has no gyro, touchpad or lightbar there; on a 4K host they need the udev rules of hardware.steam-hardware.enable, which the module turns on)\n' "$hidraws"
   if grep -q binder /proc/filesystems 2>/dev/null; then
     printf 'info  the kernel offers binder, the Android layer could be tried\n'
   else

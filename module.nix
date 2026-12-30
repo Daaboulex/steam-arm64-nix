@@ -235,6 +235,9 @@ in
     ++ lib.optional cfg.x86.enable cfg.x86.package
     ++ lib.optional cfg.gamescopeSession.enable steam-arm64-gamescope;
 
+    hardware.graphics.enable = lib.mkDefault true;
+    hardware.steam-hardware.enable = lib.mkDefault true;
+
     programs.gamescope.enable = lib.mkDefault cfg.gamescopeSession.enable;
     services.displayManager.sessionPackages = lib.mkIf cfg.gamescopeSession.enable [
       gamescopeSessionFile
