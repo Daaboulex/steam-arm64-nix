@@ -21,6 +21,7 @@ runCommand "steam-runtime-arm64-libs-${steam-runtime-arm64.version}"
     passthru.sonames = sonames ++ [ "libappindicator.so.1" ];
     meta = {
       description = "The libraries from Valve's aarch64 runtime that its client links or loads under a Debian soname nixpkgs does not answer to";
+      homepage = "https://store.steampowered.com/";
       license = lib.licenses.unfree;
       sourceProvenance = [ lib.sourceTypes.binaryNativeCode ];
       platforms = [ "aarch64-linux" ];

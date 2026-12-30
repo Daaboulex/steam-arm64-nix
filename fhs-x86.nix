@@ -58,6 +58,7 @@ buildFHSEnv {
 
   meta = {
     description = "The aarch64 FHS layout pressure-vessel needs, with FEX, so the x86 client's webhelper container runs";
+    homepage = "https://store.steampowered.com/";
     license = lib.licenses.unfree;
     platforms = [ "aarch64-linux" ];
   };

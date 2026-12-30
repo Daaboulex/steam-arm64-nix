@@ -39,6 +39,7 @@ runCommand ("steam-x86" + lib.optionalString (!guest) "-host")
           "Valve's x86 Steam client, translated by FEX with the 4K pages it needs: on the host when the kernel or the page switch gives them, otherwise inside muvm's 4K-page guest, in the FHS layout pressure-vessel needs"
         else
           "Valve's x86 Steam client, translated by the host's FEX on a kernel or page switch that gives it 4K pages, in the FHS layout pressure-vessel needs";
+      homepage = "https://store.steampowered.com/";
       license = lib.licenses.unfree;
       platforms = [ "aarch64-linux" ];
       mainProgram = "steam-x86";

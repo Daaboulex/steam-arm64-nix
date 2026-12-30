@@ -22,6 +22,8 @@ writeShellApplication {
   ];
   meta = {
     description = "Registers the module's FEX handlers and mounts its rootfs as root on a 4K-page aarch64 host, then runs both clients' doctors headless";
+    homepage = "https://github.com/Daaboulex/steam-arm64-nix";
+    license = lib.licenses.mit;
     platforms = [ "aarch64-linux" ];
   };
   text = ''

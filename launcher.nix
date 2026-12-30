@@ -46,6 +46,7 @@ runCommand
           "Valve's aarch64 Steam client, launched with the 4K pages its binaries need: on the host when the kernel or the page switch gives them, otherwise in muvm's 4K-page guest"
         else
           "Valve's aarch64 Steam client, launched straight on a host whose kernel or page switch gives it 4K pages";
+      homepage = "https://store.steampowered.com/";
       license = lib.licenses.unfree;
       platforms = [ "aarch64-linux" ];
       mainProgram = "steam-arm64";

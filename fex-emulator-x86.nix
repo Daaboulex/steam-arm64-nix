@@ -1,4 +1,5 @@
 {
+  lib,
   runCommand,
   patchelf,
   glibc,
@@ -44,6 +45,11 @@ runCommand "fex-emulator-x86"
       glibc.bin
     ];
     inherit manifest webhelperConfig;
+    meta = {
+      description = "FEX with its loader and libraries beside it, so that Steam's containers can start x86 programs";
+      inherit (fex.meta) homepage license;
+      platforms = [ "aarch64-linux" ];
+    };
   }
   ''
     mkdir -p "$out/bin" "$out/lib"

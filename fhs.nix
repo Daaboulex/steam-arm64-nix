@@ -193,6 +193,7 @@ buildFHSEnv {
 
   meta = {
     description = "The filesystem layout Valve's aarch64 client expects, with its loader and libraries";
+    homepage = "https://store.steampowered.com/";
     license = lib.licenses.unfree;
     platforms = [ "aarch64-linux" ];
   };
